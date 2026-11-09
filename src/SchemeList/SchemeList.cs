@@ -198,76 +198,6 @@ public abstract class SchemeList<T> : IEnumerable<T>, IEquatable<SchemeList<T>>
     }
 
     /// <summary>
-    /// Fast, non-recursive left fold over the list elements.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public TState Fold<TState>(TState initial, Func<TState, T, TState> folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-        var current = this;
-        var acc = initial;
-        while (!current.IsEmpty)
-        {
-            acc = folder(acc, current.Car);
-            current = current.Cdr;
-        }
-        return acc;
-    }
-
-    /// <summary>
-    /// Fast, stack-safe right fold over the list elements.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public TState FoldRight<TState>(TState initial, Func<T, TState, TState> folder)
-    {
-        ArgumentNullException.ThrowIfNull(folder);
-        var current = this;
-        var buffer = new List<T>();
-        while (!current.IsEmpty)
-        {
-            buffer.Add(current.Car);
-            current = current.Cdr;
-        }
-        var acc = initial;
-        for (int i = buffer.Count - 1; i >= 0; i--)
-        {
-            acc = folder(buffer[i], acc);
-        }
-        return acc;
-    }
-
-    /// <summary>
-    /// Executes the specified action on each element of the list in order.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void ForEach(Action<T> action)
-    {
-        ArgumentNullException.ThrowIfNull(action);
-        var current = this;
-        while (!current.IsEmpty)
-        {
-            action(current.Car);
-            current = current.Cdr;
-        }
-    }
-
-    /// <summary>
-    /// Executes the specified action on each element along with its zero-based index.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void ForEach(Action<T, int> action)
-    {
-        ArgumentNullException.ThrowIfNull(action);
-        var current = this;
-        int index = 0;
-        while (!current.IsEmpty)
-        {
-            action(current.Car, index++);
-            current = current.Cdr;
-        }
-    }
-
-    /// <summary>
     /// Returns the length of the list.
     /// </summary>
     public int Length
@@ -311,31 +241,6 @@ public abstract class SchemeList<T> : IEnumerable<T>, IEquatable<SchemeList<T>>
     }
 
     /// <summary>
-    /// Slice method supporting C# 11+ List Patterns (e.g. `[a, b, .. var rest]`).
-    /// </summary>
-    public SchemeList<T> Slice(int start, int length)
-    {
-        if (start < 0 || length < 0) throw new ArgumentOutOfRangeException();
-        var current = this;
-        int i = 0;
-        while (i < start && !current.IsEmpty)
-        {
-            current = current.Cdr;
-            i++;
-        }
-
-        var buffer = new List<T>(length);
-        while (length > 0 && !current.IsEmpty)
-        {
-            buffer.Add(current.Car);
-            current = current.Cdr;
-            length--;
-        }
-
-        return SchemeList.FromEnumerable(buffer);
-    }
-
-    /// <summary>
     /// Reverses the list in O(N) time.
     /// </summary>
     public SchemeList<T> Reverse()
@@ -348,15 +253,6 @@ public abstract class SchemeList<T> : IEnumerable<T>, IEquatable<SchemeList<T>>
             current = current.Cdr;
         }
         return result;
-    }
-
-    /// <summary>
-    /// Maps each element using the selector function to create a new list.
-    /// </summary>
-    public SchemeList<U> Map<U>(Func<T, U> selector)
-    {
-        ArgumentNullException.ThrowIfNull(selector);
-        return FoldRight(SchemeList<U>.Empty, [NonUserCode] (item, acc) => SchemeList.Cons(selector(item), acc));
     }
 
     /// <summary>
@@ -373,15 +269,6 @@ public abstract class SchemeList<T> : IEnumerable<T>, IEquatable<SchemeList<T>>
             current = current.Cdr;
         }
         return builder;
-    }
-
-    /// <summary>
-    /// Filters the list based on a predicate.
-    /// </summary>
-    public SchemeList<T> Filter(Func<T, bool> predicate)
-    {
-        ArgumentNullException.ThrowIfNull(predicate);
-        return FoldRight(SchemeList<T>.Empty, [NonUserCode] (item, acc) => predicate(item) ? SchemeList.Cons(item, acc) : acc);
     }
 
     /// <summary>
@@ -652,46 +539,6 @@ public static class SchemeList
     }
 
     /// <summary>
-    /// Fast, non-recursive left fold over the list elements.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TState Fold<T, TState>(SchemeList<T> list, TState initial, Func<TState, T, TState> folder)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        return list.Fold(initial, folder);
-    }
-
-    /// <summary>
-    /// Fast, stack-safe right fold over the list elements.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TState FoldRight<T, TState>(SchemeList<T> list, TState initial, Func<T, TState, TState> folder)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        return list.FoldRight(initial, folder);
-    }
-
-    /// <summary>
-    /// Executes the specified action on each element of the list in order.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ForEach<T>(SchemeList<T> list, Action<T> action)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        list.ForEach(action);
-    }
-
-    /// <summary>
-    /// Executes the specified action on each element along with its zero-based index.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ForEach<T>(SchemeList<T> list, Action<T, int> action)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        list.ForEach(action);
-    }
-
-    /// <summary>
     /// Reverses the list in O(N) time.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -699,36 +546,6 @@ public static class SchemeList
     {
         ArgumentNullException.ThrowIfNull(list);
         return list.Reverse();
-    }
-
-    /// <summary>
-    /// Maps each element using the selector function to create a new list.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static SchemeList<U> Map<T, U>(SchemeList<T> list, Func<T, U> selector)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        return list.Map(selector);
-    }
-
-    /// <summary>
-    /// Filters the list based on a predicate.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static SchemeList<T> Filter<T>(SchemeList<T> list, Func<T, bool> predicate)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        return list.Filter(predicate);
-    }
-
-    /// <summary>
-    /// Slices the list given a start index and length.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static SchemeList<T> Slice<T>(SchemeList<T> list, int start, int length)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        return list.Slice(start, length);
     }
 
     /// <summary>

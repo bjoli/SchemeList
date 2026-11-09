@@ -208,8 +208,9 @@ public class SchemeListBuilderTests
         Assert.Equal(0, list.Car);
         Assert.Equal(1, list.Cdr.Car);
 
-        // Validate last element via fold
-        int last = list.Fold(0, (_, x) => x);
+        // Validate last element via the enumerator
+        int last = 0;
+        foreach (var x in list) last = x;
         Assert.Equal(count - 1, last);
     }
 }
