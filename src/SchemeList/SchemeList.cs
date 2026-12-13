@@ -66,7 +66,10 @@ public abstract class SchemeList<T> : IEnumerable<T>, IEquatable<SchemeList<T>>
         }
     }
 
-    [DoesNotReturn, MethodImpl(MethodImplOptions.NoInlining)]
+    // Not NoInlining: the JIT then reads the body, sees that the call does not
+    // return, and keeps the caller's loop variables in registers across it. It
+    // never inlines a method that only throws.
+    [DoesNotReturn]
     private static void ThrowEmpty(string operation) =>
         throw new InvalidOperationException($"{operation} is not defined on an empty list ()");
 
